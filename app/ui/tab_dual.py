@@ -237,20 +237,18 @@ class DualTab:
             return
         try:
             for name, info in self.results.items():
-                doc = surfer.new_plot()
-                surfer.add_relief(doc, info["grd"])
-                if self.kontur.get():
-                    surfer.add_contour(doc, info["grd"])
-                if self.aksil.get():
-                    surfer.remove_axes(doc)
                 out_dir = os.path.dirname(info["grd"])
                 if export_png:
                     png = os.path.join(out_dir, f"{name}.png")
-                    surfer.export_png(doc, png)
+                    surfer.export_map(info["grd"], png_path=png,
+                                      contour=self.kontur.get(),
+                                      remove_axes=self.aksil.get())
                     self.log(f"PNG : {png}")
                 else:
                     srf = os.path.join(out_dir, f"{name}.srf")
-                    surfer.save_srf(doc, srf)
+                    surfer.export_map(info["grd"], srf_path=srf,
+                                      contour=self.kontur.get(),
+                                      remove_axes=self.aksil.get())
                     self.log(f"SRF : {srf}")
         except Exception as exc:
             self.log(f"Erreur export : {exc}")

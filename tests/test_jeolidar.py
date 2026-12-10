@@ -164,3 +164,80 @@ class TestGridArgs(unittest.TestCase):
         sig = [("DataFileName", 8, True), ("NumCols", 3, False),
                ("OutGridFileName", 8, True)]
         self.assertIsNone(build_grid_args(sig, "d.dat", "g.grd", 1))
+
+
+class TestReconnect(unittest.TestCase):
+    def _make(self):
+        from app.core.surfer_auto import SurferAuto
+        s = SurferAuto()
+        s._checked = True
+        s._available = True
+        return s
+
+    def test_is_disconnected(self):
+        from app.core.surfer_auto import _is_disconnected
+        self.assertTrue(_is_disconnected(
+            Exception(-2147220995, "objet pas connecté")))
+        self.assertFalse(_is_disconnected(Exception(5, "autre")))
+
+    def test_export_map_reconnects(self):
+        class Doc:
+            def __init__(self, fail_first):
+                self.fail_first = fail_first
+                self.exported = False
+            @property
+            def Shapes(self):
+                if self.fail_first:
+                    self.fail_first = False
+                    raise Exception(-2147220995, "déconnecté")
+                return self
+            def AddReliefMap(self, path):
+                return None
+            def Export(self, path, Options=""):
+                self.exported = True
+
+        class Documents:
+            def __init__(self):
+                self.calls = 0
+            def Add(self, kind):
+                self.calls += 1
+                return Doc(fail_first=self.calls == 1)
+
+        class FakeApp:
+            def __init__(self):
+                self.Documents = Documents()
+
+        s = self._make()
+        fake = FakeApp()
+        s._app = fake
+        original_available = s.available
+        # available est déjà True (_checked=True) : la reconnexion doit
+        # relancer un Dispatch -> on neutralise pour le test
+        reconnects = []
+        def fake_reconnect():
+            reconnects.append(1)
+            s._app = fake
+            return True
+        s._reconnect = fake_reconnect
+        s.export_map("g.grd", png_path="out.png")
+        self.assertEqual(len(reconnects), 1)
+        self.assertTrue(fake.Documents.calls >= 2)
+
+    def test_export_map_raises_when_not_disconnected(self):
+        class Doc:
+            @property
+            def Shapes(self):
+                raise ValueError("autre erreur")
+            def AddReliefMap(self, path):
+                return None
+        class Documents:
+            def Add(self, kind):
+                return Doc()
+        docs = Documents()
+        class FakeApp:
+            pass
+        s = self._make()
+        s._app = FakeApp()
+        s._app.Documents = docs
+        with self.assertRaises(ValueError):
+            s.export_map("g.grd")
