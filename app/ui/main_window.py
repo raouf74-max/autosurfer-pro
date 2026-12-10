@@ -4,6 +4,7 @@ from tkinter import messagebox, ttk
 
 from ..config import load, save
 from .tab_autoclicker import AutoClickerTab
+from .tab_jeolidar import JeoLidarTab
 from .tab_dual import DualTab
 from .tab_elevation import ElevationTab
 from .tab_files import FilesTab
@@ -55,16 +56,19 @@ class MainWindow(tk.Tk):
         self.tab_dual = DualTab(self.notebook, self)
         self.tab_elev = ElevationTab(self.notebook, self)
         self.tab_click = AutoClickerTab(self.notebook, self)
+        self.tab_jeo = JeoLidarTab(self.notebook, self)
         self.tab_files = FilesTab(self.notebook, self)
 
         self.notebook.add(self.tab_dual.frame, text="SURFER PRO DUAL")
         self.notebook.add(self.tab_elev.frame, text="ELEVATION GALILO")
         self.notebook.add(self.tab_click.frame, text="AUTOCLICKER")
+        self.notebook.add(self.tab_jeo.frame, text="JeoLidar (Fergani Pro V3)")
         self.notebook.add(self.tab_files.frame, text="FICHIERS DE SORTIE")
 
         self.tab_dual.apply_config(self.cfg["dual"])
         self.tab_elev.apply_config(self.cfg["elevation"])
         self.tab_click.apply_config(self.cfg["autoclicker"])
+        self.tab_jeo.apply_config(self.cfg.get("jeolidar", {}))
 
         self.protocol("WM_DELETE_WINDOW", self.on_close)
 
@@ -78,6 +82,7 @@ class MainWindow(tk.Tk):
         self.tab_dual.collect(self.cfg["dual"])
         self.tab_elev.collect(self.cfg["elevation"])
         self.tab_click.collect(self.cfg["autoclicker"])
+        self.tab_jeo.collect(self.cfg.setdefault("jeolidar", {}))
         save(self.cfg)
 
     def show_help(self):
