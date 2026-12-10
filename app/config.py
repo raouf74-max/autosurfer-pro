@@ -34,6 +34,8 @@ DEFAULTS = {
         "koordinat": "",
     },
     "autoclicker": {"interval": 1.0, "count": 0, "button": "left"},
+    "jeolidar": {"source": "DONNÉES 2", "alan": "3000", "grid": "0.5",
+                  "zoom": "15", "mod": "8", "format": "WGS84"},
 }
 
 

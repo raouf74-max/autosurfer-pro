@@ -1,0 +1,100 @@
+import math
+import os
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+
+from app.core.grd import read_gs_ascii, write_gs_ascii
+from app.core.grid_math import filter_points, idw_grid, patch_around_point
+from app.core.kml_parser import parse_coordinates_text, parse_kml, points_to_dat
+from app.core.pipeline import make_grid
+from app.core.stats import stat_value
+
+
+def sample_points(n=25):
+    return [(float(i), float(i * 2), float(i * i)) for i in range(n)]
+
+
+KML = """<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2"><Document><Placemark>
+<Point><coordinates>37.626627,37.983345,120.5</coordinates></Point>
+</Placemark></Document></kml>"""
+
+
+class TestKml(unittest.TestCase):
+    def test_parse_coordinates_text(self):
+        pts = parse_coordinates_text("37.6,37.9,10 37.7,37.8")
+        self.assertEqual(len(pts), 2)
+        self.assertEqual(pts[0], (37.6, 37.9, 10.0))
+        self.assertEqual(pts[1][2], 0.0)
+
+    def test_parse_kml(self):
+        with tempfile.NamedTemporaryFile("w", suffix=".kml", delete=False,
+                                         encoding="utf-8") as f:
+            f.write(KML)
+            path = f.name
+        pts = parse_kml(path)
+        self.assertEqual(len(pts), 1)
+        self.assertAlmostEqual(pts[0][0], 37.626627)
+        os.unlink(path)
+
+    def test_points_to_dat(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = points_to_dat(sample_points(3), os.path.join(d, "a.dat"))
+            with open(path) as f:
+                lines = f.read().strip().splitlines()
+            self.assertEqual(len(lines), 3)
+
+
+class TestGrd(unittest.TestCase):
+    def test_roundtrip(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "g.grd")
+            rows = [[1.0, 2.0], [3.0, 4.0]]
+            write_gs_ascii(path, 2, 2, 0.0, 1.0, 0.0, 1.0, rows)
+            meta = read_gs_ascii(path)
+            self.assertEqual(meta["nx"], 2)
+            self.assertEqual(meta["ny"], 2)
+            self.assertEqual(meta["zhi"], 4.0)
+            self.assertEqual(meta["rows"], rows)
+
+
+class TestGridMath(unittest.TestCase):
+    def test_filter_esik(self):
+        pts = [(0, 0, 10), (1, 1, 5), (2, 2, 1)]
+        kept = filter_points(pts, esik=3)
+        self.assertEqual(len(kept), 2)
+
+    def test_idw_grid(self):
+        pts = sample_points(20)
+        rows, (nx, ny, xlo, xhi, ylo, yhi) = idw_grid(pts, nx=8, ny=8)
+        self.assertEqual((nx, ny), (8, 8))
+        self.assertEqual(len(rows), 8)
+        self.assertTrue(all(math.isfinite(v) for row in rows for v in row))
+
+    def test_patch_around_point(self):
+        pts = patch_around_point(37.98, 37.62, 3000, 1.5)
+        self.assertTrue(len(pts) > 4)
+        lat_extent = max(p[1] for p in pts) - min(p[1] for p in pts)
+        self.assertAlmostEqual(lat_extent, math.sqrt(3000) / 111320, places=5)
+
+
+class TestPipeline(unittest.TestCase):
+    def test_make_grid_fallback(self):
+        with tempfile.TemporaryDirectory() as d:
+            grd = os.path.join(d, "out.grd")
+            stat, rows = make_grid(sample_points(15), grd, nokta=16,
+                                   spacing=None, surfer=None)
+            self.assertTrue(os.path.isfile(grd))
+            self.assertTrue(stat >= 0)
+            self.assertEqual(len(rows), 16)
+
+    def test_stat_value(self):
+        self.assertEqual(stat_value([]), 0)
+        self.assertTrue(stat_value(sample_points(10)) > 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

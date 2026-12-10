@@ -1,0 +1,71 @@
+import math
+import os
+import sys
+import unittest
+import urllib.request
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+
+from app.core.grid_server import GridServer
+from app.core.utm import (band_letter, band_to_northern, latlon_to_utm,
+                          latlon_to_utm_full, utm_to_latlon, zone_number)
+
+
+class TestUtm(unittest.TestCase):
+    def test_zone(self):
+        self.assertEqual(zone_number(0.0, 0.0), 31)
+        self.assertEqual(zone_number(37.6, 37.9), 37)
+        self.assertEqual(zone_number(65.0, 10.0), 32)
+
+    def test_roundtrip(self):
+        for lat, lon in [(37.983345, 37.626627), (41.0, 29.0),
+                         (-33.86, 151.2), (0.5, -0.5), (-10.0, 30.0),
+                         (60.0, 4.9)]:
+            e, n, zone, band = latlon_to_utm_full(lat, lon)
+            lat2, lon2 = utm_to_latlon(e, n, zone,
+                                       northern=band_to_northern(band))
+            self.assertAlmostEqual(lat, lat2, delta=1e-6, msg=(lat, lon))
+            self.assertAlmostEqual(lon, lon2, delta=1e-6, msg=(lat, lon))
+
+    def test_band(self):
+        self.assertEqual(band_letter(37.98), "S")
+        self.assertEqual(band_letter(-33.86), "H")
+        self.assertEqual(band_letter(65.0), "W")
+
+    def test_known_value(self):
+        # Point de référence classique : zone 60S (Chatham Islands, NZ)
+        e, n, zone = latlon_to_utm(-43.65, 171.36)
+        self.assertEqual(zone, 59)
+        self.assertTrue(500000 < e < 900000)
+        self.assertTrue(4000000 < n < 6000000)
+
+    def test_southern_offset(self):
+        _, n, _ = latlon_to_utm(-10.0, 30.0)
+        self.assertGreater(n, 8000000)
+
+    def test_invalid(self):
+        with self.assertRaises(ValueError):
+            latlon_to_utm(90.0, 0.0)
+        with self.assertRaises(ValueError):
+            utm_to_latlon(500000, 5000000, 61)
+
+
+class TestGridServer(unittest.TestCase):
+    def test_start_stop(self):
+        server = GridServer(log=lambda m: None)
+        url = server.start([(0.0, 0.0, 1.0)], [(1, 0), (1, 1), (0, 1), (0, 0)],
+                           open_browser=False)
+        try:
+            self.assertTrue(server.running)
+            self.assertIn("127.0.0.1", url)
+            with urllib.request.urlopen(url, timeout=5) as resp:
+                body = resp.read().decode("utf-8")
+            self.assertIn("JeoLidar", body)
+            self.assertIn("127.0.0.1", url)
+        finally:
+            server.stop()
+        self.assertFalse(server.running)
+
+
+if __name__ == "__main__":
+    unittest.main()
