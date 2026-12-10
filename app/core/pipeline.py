@@ -25,13 +25,18 @@ def make_grid(points, out_grd, yontem=1, nokta=64, esik=0.0, medyan_k=0,
         raise ValueError("Aucun point après filtrage")
 
     if surfer is not None and surfer.available:
-        dat_tmp = os.path.splitext(out_grd)[0] + "_src.dat"
-        with open(dat_tmp, "w", encoding="utf-8") as f:
-            for x, y, z in points:
-                f.write(f"{x}\t{y}\t{z}\n")
-        surfer.grid_data(dat_tmp, out_grd, yontem=yontem)
-        meta = read_gs_ascii(out_grd)
-        rows = meta["rows"]
+        try:
+            dat_tmp = os.path.splitext(out_grd)[0] + "_src.dat"
+            with open(dat_tmp, "w", encoding="utf-8") as f:
+                for x, y, z in points:
+                    f.write(f"{x}\t{y}\t{z}\n")
+            surfer.grid_data(dat_tmp, out_grd, yontem=yontem)
+            meta = read_gs_ascii(out_grd)
+            rows = meta["rows"]
+        except Exception as exc:
+            log(f"Surfer : GridData a échoué ({exc}) → moteur Python intégré")
+            rows, geo = idw_grid(points, nx=nokta, ny=nokta, spacing=spacing)
+            write_gs_ascii(out_grd, *geo, rows)
     else:
         rows, (nx, ny, xlo, xhi, ylo, yhi) = idw_grid(
             points, nx=nokta, ny=nokta, spacing=spacing)
