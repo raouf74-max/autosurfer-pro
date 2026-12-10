@@ -4,7 +4,7 @@ Sans Surfer ni pywin32, la classe reste importable : `available` vaut False
 et l'application bascule sur le maillage Python pur (grilles .grd ASCII).
 """
 GRID_ALGOS = {1: 1, 2: 2}
-# 1 = Kriging (Yöntem 1), 2 = Inverse Distance (Yöntem 2)
+# 1 = Kriging (Méthode 1), 2 = Inverse Distance (Méthode 2)
 
 
 class SurferAuto:

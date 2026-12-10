@@ -27,7 +27,7 @@ DEFAULTS = {
         "kml": "",
         "alan": 3000,
         "aralik": 1.5,
-        "yontem": "Yöntem 1",
+        "yontem": "Méthode 1",
         "gizle": True,
         "degistir": True,
         "klasor": "AKINCI_Elevation",

@@ -23,78 +23,78 @@ class ElevationTab:
         self.kml_var = tk.StringVar()
         ttk.Entry(kml_box, textvariable=self.kml_var).pack(
             side="left", expand=True, fill="x")
-        ttk.Button(kml_box, text="KML SEÇ", command=self.pick_kml).pack(
+        ttk.Button(kml_box, text="Choisir un KML", command=self.pick_kml).pack(
             side="left", padx=4)
-        ttk.Button(kml_box, text="KML yok",
+        ttk.Button(kml_box, text="Pas de KML",
                    command=lambda: self.kml_var.set("")).pack(side="left")
 
-        params = ttk.LabelFrame(self.frame, text="PARAMETRELER", padding=8)
+        params = ttk.LabelFrame(self.frame, text="PARAMÈTRES", padding=8)
         params.pack(fill="x", pady=6)
         self.alan_var = tk.StringVar(value="3000")
         self.aralik_var = tk.StringVar(value="1.5")
-        self.yontem_var = tk.StringVar(value="Yöntem 1")
-        for label, var, width in (("Alan (m²):", self.alan_var, 8),
-                                  ("Grid aralığı (m):", self.aralik_var, 6)):
+        self.yontem_var = tk.StringVar(value="Méthode 1")
+        for label, var, width in (("Surface (m²) :", self.alan_var, 8),
+                                  ("Pas de grille (m) :", self.aralik_var, 6)):
             row = ttk.Frame(params)
             row.pack(side="left", padx=8)
             ttk.Label(row, text=label).pack(side="left")
             ttk.Entry(row, textvariable=var, width=width).pack(side="left")
-        ttk.Label(params, text="Izgara Yöntemi").pack(side="left", padx=8)
+        ttk.Label(params, text="Méthode de grille").pack(side="left", padx=8)
         ttk.Combobox(params, textvariable=self.yontem_var, width=10,
-                     values=["Yöntem 1", "Yöntem 2"],
+                     values=["Méthode 1", "Méthode 2"],
                      state="readonly").pack(side="left")
-        ttk.Button(params, text="Grid Sıfırla",
+        ttk.Button(params, text="Réinitialiser la grille",
                    command=lambda: self.log("Grille réinitialisée")).pack(
             side="left", padx=8)
 
-        actions = ttk.LabelFrame(self.frame, text="HARİTADA İŞLEM YAP",
+        actions = ttk.LabelFrame(self.frame, text="OPÉRATIONS SUR LA CARTE",
                                  padding=8)
         actions.pack(fill="x", pady=6)
-        ttk.Button(actions, text="WEB HARİTASINI AÇ",
+        ttk.Button(actions, text="OUVRIR LA CARTE WEB",
                    command=self.open_web_map).pack(side="left", padx=4)
-        ttk.Button(actions, text="OLUŞTUR", command=self.create).pack(
+        ttk.Button(actions, text="CRÉER", command=self.create).pack(
             side="left", padx=4)
-        ttk.Button(actions, text="KLASÖRÜ AÇ", command=self.open_folder).pack(
+        ttk.Button(actions, text="OUVRIR LE DOSSIER", command=self.open_folder).pack(
             side="left", padx=4)
 
-        coords = ttk.LabelFrame(self.frame, text="KOORDİNAT", padding=8)
+        coords = ttk.LabelFrame(self.frame, text="COORDONNÉES", padding=8)
         coords.pack(fill="x", pady=6)
         self.coord_var = tk.StringVar()
-        ttk.Label(coords, text="Enlem, Boylam:").pack(side="left")
+        ttk.Label(coords, text="Latitude, Longitude :").pack(side="left")
         self.coord_entry = ttk.Entry(coords, textvariable=self.coord_var,
                                      width=26)
         self.coord_entry.pack(side="left", padx=6)
         self.gizle_var = tk.BooleanVar(value=True)
-        ttk.Checkbutton(coords, text="Koordinatları Gizle (***)",
+        ttk.Checkbutton(coords, text="Masquer les coordonnées (***)",
                         variable=self.gizle_var,
                         command=self.refresh_coord_display).pack(
             side="left", padx=8)
         self.degistir_var = tk.BooleanVar(value=True)
-        ttk.Checkbutton(coords, text="Enlem/Boylam Değiştir",
+        ttk.Checkbutton(coords, text="Inverser Latitude/Longitude",
                         variable=self.degistir_var).pack(side="left", padx=8)
-        ttk.Button(coords, text="Haritadan al →",
+        ttk.Button(coords, text="Récupérer du KML →",
                    command=self.fill_from_kml).pack(side="left", padx=8)
 
-        out = ttk.LabelFrame(self.frame, text="ÇIKTI KLASÖRÜ", padding=8)
+        out = ttk.LabelFrame(self.frame, text="DOSSIER DE SORTIE", padding=8)
         out.pack(fill="x", pady=6)
         self.folder_var = tk.StringVar(value="AKINCI_Elevation")
-        ttk.Label(out, text="Klasör adı:").pack(side="left")
+        ttk.Label(out, text="Nom du dossier :").pack(side="left")
         ttk.Entry(out, textvariable=self.folder_var, width=24).pack(
             side="left", padx=6)
-        ttk.Label(out, text="Masaüstünde oluşturulur").pack(side="left")
+        ttk.Label(out, text="Créé sur le Bureau").pack(side="left")
 
-        logbox = ttk.LabelFrame(self.frame, text="LOG", padding=4)
+        logbox = ttk.LabelFrame(self.frame, text="JOURNAL", padding=4)
         logbox.pack(fill="both", expand=True, pady=4)
         self.log_text = tk.Text(logbox, height=9, state="disabled")
         self.log_text.pack(fill="both", expand=True)
         btns = ttk.Frame(self.frame)
         btns.pack(fill="x")
-        ttk.Button(btns, text="LOG TEMİZLE", command=self.clear_log).pack(
+        ttk.Button(btns, text="EFFACER LE JOURNAL", command=self.clear_log).pack(
             side="right")
 
     def pick_kml(self):
         path = filedialog.askopenfilename(
-            title="KML seç", filetypes=[("KML/KMZ", "*.kml *.kmz"),
+            title="Choisir un fichier KML", filetypes=[("KML/KMZ", "*.kml *.kmz"),
                                         ("Tous", "*.*")])
         if path:
             self.kml_var.set(path)
@@ -141,10 +141,10 @@ class ElevationTab:
         try:
             latlon = self._parse_coords()
         except ValueError as exc:
-            messagebox.showerror("Hata", str(exc))
+            messagebox.showerror("Erreur", str(exc))
             return
         if not latlon:
-            messagebox.showwarning("Hata", "Saisissez d'abord des coordonnées")
+            messagebox.showwarning("Erreur", "Saisissez d'abord des coordonnées")
             return
         webbrowser.open(
             f"https://www.google.com/maps/@?api=1&map_action=map"
@@ -175,13 +175,13 @@ class ElevationTab:
             alan = float(self.alan_var.get())
             aralik = float(self.aralik_var.get())
         except ValueError:
-            messagebox.showerror("Hata", "Alan / aralık numériques requis")
+            messagebox.showerror("Erreur", "Surface / pas : valeurs numériques requises")
             return
         kml = self.kml_var.get().strip()
         try:
             coords = self._parse_coords()
         except ValueError as exc:
-            messagebox.showerror("Hata", str(exc))
+            messagebox.showerror("Erreur", str(exc))
             return
         if kml and os.path.isfile(kml):
             loader = lambda: parse_kml(kml)  # noqa: E731
@@ -192,7 +192,7 @@ class ElevationTab:
             source = "Koordinat"
         else:
             messagebox.showerror(
-                "Hata", "Chargez un KML ou saisissez une coordonnée")
+                "Erreur", "Chargez un KML ou saisissez une coordonnée")
             return
         self._busy = True
         threading.Thread(target=self._create_bg,
@@ -202,7 +202,7 @@ class ElevationTab:
     def _create_bg(self, loader, source, alan, aralik):
         try:
             from ..core.surfer_auto import SurferAuto
-            self.log("İŞ : en cours...")
+            self.log("TRAVAIL : en cours...")
             points = loader()
             if not points:
                 raise ValueError("Aucun point trouvé")
@@ -211,7 +211,7 @@ class ElevationTab:
             base = os.path.join(out_dir, "AkinciGrid")
             dat = base + ".dat"
             points_to_dat(points, dat)
-            yontem = {"Yöntem 1": 1, "Yöntem 2": 2}.get(self.yontem_var.get(), 1)
+            yontem = {"Méthode 1": 1, "Méthode 2": 2}.get(self.yontem_var.get(), 1)
             surfer = self.app.get_surfer()
             grd = base + ".grd"
             make_grid(points, grd, yontem=yontem, nokta=64,
@@ -224,11 +224,11 @@ class ElevationTab:
                 surfer.export_png(doc, os.path.join(out_dir, f"{source}.png"))
                 surfer.save_srf(doc, os.path.join(out_dir, f"{source}.srf"))
                 self.log("PNG + SRF exportés")
-            self.log("İŞ : HAZIR ✔")
+            self.log("TRAVAIL : PRÊT ✔")
             self.log(f"Çıktı : {out_dir}")
         except Exception as exc:
             self.log(f"Erreur : {exc}")
-            messagebox.showerror("Hata", str(exc))
+            messagebox.showerror("Erreur", str(exc))
         finally:
             self._busy = False
 
@@ -257,7 +257,7 @@ class ElevationTab:
         self.kml_var.set(section.get("kml", ""))
         self.alan_var.set(str(section.get("alan", "3000")))
         self.aralik_var.set(str(section.get("aralik", "1.5")))
-        self.yontem_var.set(section.get("yontem", "Yöntem 1"))
+        self.yontem_var.set(section.get("yontem", "Méthode 1"))
         self.gizle_var.set(section.get("gizle", True))
         self.degistir_var.set(section.get("degistir", True))
         self.folder_var.set(section.get("klasor", "AKINCI_Elevation"))

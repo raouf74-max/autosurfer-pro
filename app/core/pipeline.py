@@ -9,7 +9,7 @@ from .grd import read_gs_ascii, write_gs_ascii
 from .grid_math import filter_points, idw_grid
 from .stats import stat_value
 
-SURFER_ALGO = {"Yöntem 1": 1, "Yöntem 2": 2}
+SURFER_ALGO = {"Méthode 1": 1, "Méthode 2": 2}
 
 
 def make_grid(points, out_grd, yontem=1, nokta=64, esik=0.0, medyan_k=0,

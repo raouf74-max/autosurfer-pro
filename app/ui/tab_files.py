@@ -11,21 +11,21 @@ class FilesTab:
         self._build()
 
     def _build(self):
-        box = ttk.LabelFrame(self.frame, text="EK DOSYALAR (dossier de sortie)",
+        box = ttk.LabelFrame(self.frame, text="FICHIERS DE SORTIE (dossier de sortie)",
                              padding=8)
         box.pack(fill="both", expand=True)
         btns = ttk.Frame(box)
         btns.pack(fill="x")
-        ttk.Button(btns, text="Yenile (Actualiser)",
+        ttk.Button(btns, text="Actualiser",
                    command=self.refresh).pack(side="left", padx=2)
-        ttk.Button(btns, text="Klasörü Aç",
+        ttk.Button(btns, text="Ouvrir le dossier",
                    command=lambda: self.app.tab_elev.open_folder()).pack(
             side="left", padx=2)
         self.tree = ttk.Treeview(box, columns=("name", "mtime", "size"),
                                  show="headings", height=18)
-        self.tree.heading("name", text="Ad")
-        self.tree.heading("mtime", text="Değiştirme tarihi")
-        self.tree.heading("size", text="Boyut")
+        self.tree.heading("name", text="Nom")
+        self.tree.heading("mtime", text="Modifié le")
+        self.tree.heading("size", text="Taille")
         self.tree.column("name", width=380)
         self.tree.column("mtime", width=160)
         self.tree.column("size", width=100, anchor="e")
