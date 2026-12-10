@@ -98,3 +98,35 @@ class TestPipeline(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestSmooth(unittest.TestCase):
+    def test_smooth_identity_zero_passes(self):
+        from app.core.grid_math import smooth_rows
+        rows = [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0], [7.0, 8.0, 9.0]]
+        self.assertEqual(smooth_rows(rows, 0), rows)
+
+    def test_smooth_center(self):
+        from app.core.grid_math import smooth_rows
+        rows = [[0.0] * 3, [0.0, 9.0, 0.0], [0.0] * 3]
+        out = smooth_rows(rows, 1)
+        self.assertAlmostEqual(out[1][1], 1.0)
+        self.assertAlmostEqual(sum(v for row in out for v in row), 9.0)
+
+    def test_small_grid_unchanged(self):
+        from app.core.grid_math import smooth_rows
+        rows = [[1.0, 2.0], [3.0, 4.0]]
+        self.assertEqual(smooth_rows(rows, 2), rows)
+
+    def test_make_grid_with_filters(self):
+        import os, tempfile
+        from app.core.pipeline import make_grid
+        with tempfile.TemporaryDirectory() as d:
+            grd = os.path.join(d, "f.grd")
+            pts = [(float(i), float(i), 100.0 + i) for i in range(40)]
+            pts.append((99.0, 99.0, 99999.0))
+            stat, rows = make_grid(pts, grd, esik=50, medyan_k=3,
+                                   ust_ceyrek_k=3, eleme=True, smooth=1,
+                                   surfer=None)
+            self.assertTrue(os.path.isfile(grd))
+            self.assertEqual(len(rows), 64)

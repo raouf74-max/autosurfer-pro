@@ -51,6 +51,32 @@ class ElevationTab:
         ttk.Checkbutton(params, text="Élévations réelles (Internet)",
                         variable=self.elevero_var).pack(side="left", padx=8)
 
+        filt = ttk.LabelFrame(
+            self.frame,
+            text="FILTRES (ELEME) — EŞİK / MEDYAN / ÜST ÇEYREK / LISSAGE",
+            padding=8)
+        filt.pack(fill="x", pady=6)
+        self.eleme_var = tk.BooleanVar(value=False)
+        ttk.Checkbutton(filt, text="Filtrage ACTIF", variable=self.eleme_var
+                        ).pack(side="left", padx=4)
+        self.esik_var = tk.StringVar(value="0")
+        self.medyan_var = tk.StringVar(value="0")
+        self.ceyrek_var = tk.StringVar(value="0")
+        for label, var, width in (("Seuil :", self.esik_var, 7),
+                                  ("Médiane :", self.medyan_var, 4),
+                                  ("Quartile sup. :", self.ceyrek_var, 4)):
+            row = ttk.Frame(filt)
+            row.pack(side="left", padx=6)
+            ttk.Label(row, text=label).pack(side="left")
+            ttk.Entry(row, textvariable=var, width=width).pack(side="left")
+        self.lissage_var = tk.StringVar(value="0")
+        row_l = ttk.Frame(filt)
+        row_l.pack(side="left", padx=10)
+        ttk.Label(row_l, text="Lissage :").pack(side="left")
+        ttk.Combobox(row_l, textvariable=self.lissage_var, width=8,
+                     values=["0", "1", "2", "3"], state="readonly").pack(
+            side="left")
+
         actions = ttk.LabelFrame(self.frame, text="OPÉRATIONS SUR LA CARTE",
                                  padding=8)
         actions.pack(fill="x", pady=6)
@@ -223,7 +249,12 @@ class ElevationTab:
             make_grid(points, grd, yontem=yontem, nokta=64,
                       spacing=aralik if surfer is None or not surfer.available
                       else None,
-                      surfer=surfer, log=self.log)
+                      surfer=surfer, log=self.log,
+                      esik=self._num(self.esik_var),
+                      medyan_k=self._num(self.medyan_var),
+                      ust_ceyrek_k=self._num(self.ceyrek_var),
+                      eleme=self.eleme_var.get(),
+                      smooth=int(self._num(self.lissage_var)))
             if surfer.available:
                 doc = surfer.new_plot()
                 surfer.add_relief(doc, grd)
@@ -237,6 +268,13 @@ class ElevationTab:
             messagebox.showerror("Erreur", str(exc))
         finally:
             self._busy = False
+
+    @staticmethod
+    def _num(var):
+        try:
+            return float(var.get())
+        except ValueError:
+            return 0.0
 
     def log(self, msg):
         self.log_text.configure(state="normal")
@@ -259,6 +297,11 @@ class ElevationTab:
         section["klasor"] = self.folder_var.get()
         section["koordinat"] = self.coord_var.get()
         section["elevero"] = self.elevero_var.get()
+        section["eleme"] = self.eleme_var.get()
+        section["esik"] = self.esik_var.get()
+        section["medyan"] = self.medyan_var.get()
+        section["ceyrek"] = self.ceyrek_var.get()
+        section["lissage"] = self.lissage_var.get()
 
     def apply_config(self, section):
         self.kml_var.set(section.get("kml", ""))
@@ -270,4 +313,9 @@ class ElevationTab:
         self.folder_var.set(section.get("klasor", "AKINCI_Elevation"))
         self.coord_var.set(section.get("koordinat", ""))
         self.elevero_var.set(section.get("elevero", True))
+        self.eleme_var.set(section.get("eleme", False))
+        self.esik_var.set(str(section.get("esik", "0")))
+        self.medyan_var.set(str(section.get("medyan", "0")))
+        self.ceyrek_var.set(str(section.get("ceyrek", "0")))
+        self.lissage_var.set(str(section.get("lissage", "0")))
         self.refresh_coord_display()
