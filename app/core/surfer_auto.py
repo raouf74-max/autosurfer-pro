@@ -43,13 +43,10 @@ class SurferAuto:
         if not self.available:
             raise RuntimeError("Surfer indisponible")
         algo = GRID_ALGOS.get(int(yontem), 1)
-        self._app.GridData(
-            DataFileName=str(dat_path),
-            GridFileName=str(grd_path),
-            Algorithm=algo,
-            DupMethod=1,
-            ShowReport=False,
-        )
+        try:
+            self._app.GridData(str(dat_path), str(grd_path), algo)
+        except Exception:
+            self._app.GridData(str(dat_path), str(grd_path))
         return grd_path
 
     def new_plot(self):

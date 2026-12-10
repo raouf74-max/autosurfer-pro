@@ -101,3 +101,12 @@ class TestAnalysis(unittest.TestCase):
         pts = [(0.5, 0.5, 0.0), (2.0, 2.0, 0.0)]
         res = self.kinz(pts, square)
         self.assertEqual(res, {"inside": 1, "outside": 1})
+
+
+class TestElevationUrl(unittest.TestCase):
+    def test_build_url(self):
+        from app.core.elevation import build_url
+        url = build_url([37.98, 37.99], [37.62, 37.63])
+        self.assertIn("latitude=37.98,37.99", url)
+        self.assertIn("longitude=37.62,37.63", url)
+        self.assertIn("open-meteo.com/v1/elevation", url)

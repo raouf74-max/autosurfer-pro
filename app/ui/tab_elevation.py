@@ -5,6 +5,7 @@ import tkinter as tk
 import webbrowser
 from tkinter import filedialog, messagebox, ttk
 
+from ..core.elevation import fetch_elevations
 from ..core.grid_math import patch_around_point
 from ..core.kml_parser import parse_kml, points_to_dat
 from ..core.pipeline import make_grid
@@ -46,6 +47,9 @@ class ElevationTab:
         ttk.Button(params, text="Réinitialiser la grille",
                    command=lambda: self.log("Grille réinitialisée")).pack(
             side="left", padx=8)
+        self.elevero_var = tk.BooleanVar(value=True)
+        ttk.Checkbutton(params, text="Élévations réelles (Internet)",
+                        variable=self.elevero_var).pack(side="left", padx=8)
 
         actions = ttk.LabelFrame(self.frame, text="OPÉRATIONS SUR LA CARTE",
                                  padding=8)
@@ -207,6 +211,8 @@ class ElevationTab:
             if not points:
                 raise ValueError("Aucun point trouvé")
             self.log(f"{len(points)} points ({source})")
+            if self.elevero_var.get():
+                points = fetch_elevations(points, log=self.log)
             out_dir = self.output_dir()
             base = os.path.join(out_dir, "AkinciGrid")
             dat = base + ".dat"
@@ -252,6 +258,7 @@ class ElevationTab:
         section["degistir"] = self.degistir_var.get()
         section["klasor"] = self.folder_var.get()
         section["koordinat"] = self.coord_var.get()
+        section["elevero"] = self.elevero_var.get()
 
     def apply_config(self, section):
         self.kml_var.set(section.get("kml", ""))
@@ -262,4 +269,5 @@ class ElevationTab:
         self.degistir_var.set(section.get("degistir", True))
         self.folder_var.set(section.get("klasor", "AKINCI_Elevation"))
         self.coord_var.set(section.get("koordinat", ""))
+        self.elevero_var.set(section.get("elevero", True))
         self.refresh_coord_display()
