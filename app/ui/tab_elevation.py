@@ -8,6 +8,7 @@ from tkinter import filedialog, messagebox, ttk
 from ..core.elevation import fetch_elevations
 from ..core.grid_math import patch_around_point
 from ..core.kml_parser import parse_kml, points_to_dat
+from ..core.kmz import export_kmz
 from ..core.pipeline import make_grid
 
 
@@ -263,6 +264,16 @@ class ElevationTab:
                     log=self.log)
                 self.log(f"Analyse terminée : {len(pngs)} image(s) "
                          "exportée(s) (couleur, contour, relief, 3D)")
+                png = pngs.get("couleur") or next(iter(pngs.values()), None)
+                if png:
+                    try:
+                        kmz = export_kmz(png,
+                                         os.path.join(out_dir, f"{source}.kmz"),
+                                         source, points)
+                        if kmz:
+                            self.log(f"Google Earth KMZ : {kmz}")
+                    except Exception as exc:
+                        self.log(f"KMZ : {exc}")
             self.log("TRAVAIL : PRÊT ✔")
             self.log(f"Çıktı : {out_dir}")
         except Exception as exc:

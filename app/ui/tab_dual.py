@@ -176,6 +176,7 @@ class DualTab:
         except ValueError as exc:
             messagebox.showerror("Erreur", str(exc))
             return
+        self._points = points
         self._busy = True
         threading.Thread(target=self._run_all_bg, args=(points,),
                          daemon=True).start()
@@ -250,6 +251,17 @@ class DualTab:
                         info["grd"], png_prefix=prefix, kinds=tuple(kinds),
                         remove_axes=self.aksil.get(), log=self.log)
                     self.log(f"{name} : {len(pngs)} image(s) exportée(s)")
+                    png = pngs.get("couleur") or next(iter(pngs.values()),
+                                                      None)
+                    if png:
+                        try:
+                            from ..core.kmz import export_kmz
+                            kmz = export_kmz(png, f"{prefix}.kmz", name,
+                                             getattr(self, "_points", None))
+                            if kmz:
+                                self.log(f"Google Earth KMZ : {kmz}")
+                        except Exception as exc:
+                            self.log(f"KMZ : {exc}")
                 else:
                     surfer.export_maps(
                         info["grd"], png_prefix=prefix,
