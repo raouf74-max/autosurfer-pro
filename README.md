@@ -52,6 +52,24 @@ par le moteur IDW intégré, seuls les exports PNG/SRF via Surfer sont absents.
 `%APPDATA%\OtomatikSurferPro\config.json` (créé au premier lancement) :
 utilisateur, dates de licence affichées, paramètres des onglets.
 
+## Exécutable Windows (.exe)
+
+Sur votre PC Windows, double-cliquez `build_exe.bat` (ou dans une console :
+`build_exe.bat`). Le script installe PyInstaller puis produit
+**`dist\OtomatikSurferPro.exe`** : un exécutable autonome qui se lance
+sans installer Python. Premier lancement un peu long (extraction),
+c'est normal.
+
+## Intégration Surfer (Kriging)
+
+La signature réelle de la commande COM `GridData` est **lue directement
+dans la bibliothèque de types de votre version de Surfer** (introspection),
+puis les arguments sont envoyés dans l'ordre exact : la méthode Kriging de
+Surfer est donc utilisée en priorité. Si l'appel échoue malgré tout
+(ancienne version, typelib inhabituelle), des ordres de repli sont essayés
+puis le maillage Python intégré prend le relais — la création de grille
+n'échoue jamais.
+
 ## Tests
 
 ```bash

@@ -129,3 +129,38 @@ class TestPipelineFallback(unittest.TestCase):
             self.assertTrue(os.path.isfile(grd))
             self.assertTrue(any("moteur Python" in m for m in logs))
             self.assertEqual(len(rows), 64)
+
+
+class TestGridArgs(unittest.TestCase):
+    def test_from_signature(self):
+        from app.core.surfer_auto import build_grid_args
+        sig = [("Path", 8, True), ("Algorithm", 3, True),
+               ("OutPath", 8, True), ("ShowReport", 11, False),
+               ("FaultFileName", 8, False)]
+        args = build_grid_args(sig, "C:/d.dat", "C:/g.grd", 1)
+        self.assertEqual(args, ["C:/d.dat", 1, "C:/g.grd"])
+
+    def test_data_first(self):
+        from app.core.surfer_auto import build_grid_args
+        sig = [("DataFileName", 8, True), ("OutGridFileName", 8, True),
+               ("Algorithm", 3, True)]
+        args = build_grid_args(sig, "d.dat", "g.grd", 2)
+        self.assertEqual(args, ["d.dat", "g.grd", 2])
+
+    def test_incomplete_returns_none(self):
+        from app.core.surfer_auto import build_grid_args
+        sig = [("ShowReport", 11, True)]
+        self.assertIsNone(build_grid_args(sig, "d.dat", "g.grd", 1))
+
+    def test_skips_int_params(self):
+        from app.core.surfer_auto import build_grid_args
+        sig = [("DataFileName", 8, True), ("OutGridFileName", 8, True),
+               ("Algorithm", 3, True), ("NumCols", 3, False)]
+        args = build_grid_args(sig, "d.dat", "g.grd", 1)
+        self.assertEqual(args, ["d.dat", "g.grd", 1])
+
+    def test_non_contiguous_required_returns_none(self):
+        from app.core.surfer_auto import build_grid_args
+        sig = [("DataFileName", 8, True), ("NumCols", 3, False),
+               ("OutGridFileName", 8, True)]
+        self.assertIsNone(build_grid_args(sig, "d.dat", "g.grd", 1))
