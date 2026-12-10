@@ -8,7 +8,9 @@ from tkinter import filedialog, messagebox, ttk
 from ..core.elevation import fetch_elevations
 from ..core.grid_math import patch_around_point
 from ..core.kml_parser import parse_kml, points_to_dat
+from ..core.kmz import export_kmz, is_wgs84
 from ..core.pipeline import make_grid
+from ..core.targets import find_targets, save_targets_kml
 
 
 class ElevationTab:
@@ -84,6 +86,8 @@ class ElevationTab:
                    command=self.open_web_map).pack(side="left", padx=4)
         ttk.Button(actions, text="CRÉER", command=self.create).pack(
             side="left", padx=4)
+        ttk.Button(actions, text="ANALYSE CIBLE (HEDEF)",
+                   command=self.run_targets).pack(side="left", padx=4)
         ttk.Button(actions, text="OUVRIR LE DOSSIER", command=self.open_folder).pack(
             side="left", padx=4)
 
@@ -198,6 +202,41 @@ class ElevationTab:
         else:
             os.system(f'xdg-open "{path}" &')  # noqa: S605
 
+    def run_targets(self):
+        try:
+            if os.path.isfile(self.kml_var.get().strip()):
+                pts = parse_kml(self.kml_var.get().strip())
+            else:
+                pts = self._parse_coords() and                     patch_around_point(self._parse_coords()[1],
+                                       self._parse_coords()[0], 10000, 5)
+        except (ValueError, TypeError):
+            pts = []
+        if not pts:
+            messagebox.showerror(
+                "Erreur", "Chargez un KML ou saisissez une coordonnée")
+            return
+        if not is_wgs84(pts):
+            messagebox.showerror(
+                "Erreur",
+                "Cibles : coordonnées WGS84 requises (degrés, pas UTM)")
+            return
+        targets = find_targets(pts)
+        if not targets:
+            self.log("Analyse cible : aucune anomalie assez forte")
+            messagebox.showinfo("Analyse cible",
+                                "Aucune cible détectée (score > 2)")
+            return
+        out_dir = self.output_dir()
+        kml = save_targets_kml(
+            targets, os.path.join(out_dir, "Cibles.kml"),
+            name="Elevation — Cibles")
+        for i, (lon, lat, score, val) in enumerate(targets, start=1):
+            self.log(f"CIBLE {i} : {lat:.6f}, {lon:.6f} "
+                     f"(score {score:.2f}, valeur {val:.2f})")
+        self.log(f"KML des cibles : {kml}")
+        messagebox.showinfo("Analyse cible",
+                            f"{len(targets)} cible(s) — voir le journal")
+
     def create(self):
         if self._busy:
             return
@@ -263,6 +302,16 @@ class ElevationTab:
                     log=self.log)
                 self.log(f"Analyse terminée : {len(pngs)} image(s) "
                          "exportée(s) (couleur, contour, relief, 3D)")
+                png = pngs.get("couleur") or next(iter(pngs.values()), None)
+                if png:
+                    try:
+                        kmz = export_kmz(png,
+                                         os.path.join(out_dir, f"{source}.kmz"),
+                                         source, points)
+                        if kmz:
+                            self.log(f"Google Earth KMZ : {kmz}")
+                    except Exception as exc:
+                        self.log(f"KMZ : {exc}")
             self.log("TRAVAIL : PRÊT ✔")
             self.log(f"Çıktı : {out_dir}")
         except Exception as exc:

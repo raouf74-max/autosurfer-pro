@@ -130,3 +130,94 @@ class TestSmooth(unittest.TestCase):
                                    surfer=None)
             self.assertTrue(os.path.isfile(grd))
             self.assertEqual(len(rows), 64)
+
+
+class TestKmz(unittest.TestCase):
+    """Export Google Earth KMZ (overlay de la carte sur le terrain)."""
+
+    PTS = [(3.10, 36.70, 100.0), (3.20, 36.75, 200.0),
+           (3.15, 36.72, 150.0)]
+
+    def test_write_kmz(self):
+        import os
+        import tempfile
+        import zipfile
+        from app.core.kmz import write_kmz
+        with tempfile.TemporaryDirectory() as tmp:
+            png = os.path.join(tmp, "c.png")
+            open(png, "wb").write(b"PNGDATA")
+            kmz = os.path.join(tmp, "Test.kmz")
+            write_kmz(png, kmz, "Test",
+                      (3.10, 36.70, 3.20, 36.75))
+            with zipfile.ZipFile(kmz) as z:
+                names = z.namelist()
+                self.assertIn("doc.kml", names)
+                self.assertIn("carte.png", names)
+                kml = z.read("doc.kml").decode("utf-8")
+                self.assertIn("<north>36.75000000</north>", kml)
+                self.assertIn("<south>36.70000000</south>", kml)
+                self.assertIn("<east>3.20000000</east>", kml)
+                self.assertIn("<west>3.10000000</west>", kml)
+                self.assertEqual(z.read("carte.png"), b"PNGDATA")
+
+    def test_export_kmz_wgs84(self):
+        import os
+        import tempfile
+        import zipfile
+        from app.core.kmz import export_kmz
+        with tempfile.TemporaryDirectory() as tmp:
+            png = os.path.join(tmp, "c.png")
+            open(png, "wb").close()
+            kmz = export_kmz(png, os.path.join(tmp, "t.kmz"),
+                             "T", self.PTS)
+            self.assertIsNotNone(kmz)
+            with zipfile.ZipFile(kmz) as z:
+                self.assertIn("doc.kml", z.namelist())
+
+    def test_export_kmz_rejects_utm(self):
+        from app.core.kmz import export_kmz
+        utm_pts = [(500000.0, 4000000.0, 10.0),
+                   (500100.0, 4000100.0, 20.0)]
+        self.assertIsNone(export_kmz("x.png", "x.kmz", "X", utm_pts))
+
+    def test_points_bounds(self):
+        from app.core.kmz import points_bounds
+        self.assertEqual(points_bounds(self.PTS),
+                         (3.10, 36.70, 3.20, 36.75))
+
+
+class TestTargets(unittest.TestCase):
+    """Analyse cible (HEDEF) : classement, séparation, KML."""
+
+    def test_find_targets_ranks_and_separates(self):
+        from app.core.targets import find_targets
+        base = [(0.00 + i * 0.010, 36.70 + j * 0.010, 100.0)
+                for i in range(10) for j in range(10)]
+        pts = base + [(0.045, 36.745, 900.0),
+                      (0.046, 36.746, 850.0),
+                      (0.002, 36.702, 100.0)]
+        targets = find_targets(pts, max_targets=5)
+        self.assertTrue(1 <= len(targets) <= 5)
+        scores = [t[2] for t in targets]
+        self.assertEqual(scores, sorted(scores, reverse=True))
+        self.assertEqual(targets[0][0], 0.045)
+        self.assertGreater(targets[0][2], 2.0)
+        for a in targets:
+            for b in targets:
+                if a is not b:
+                    self.assertGreater(abs(a[0] - b[0]) ** 2
+                                       + abs(a[1] - b[1]) ** 2, 0)
+                    break
+
+    def test_find_targets_empty_or_flat(self):
+        from app.core.targets import find_targets
+        self.assertEqual(find_targets([]), [])
+        flat = [(1.0, 2.0, 5.0), (1.1, 2.1, 5.0), (1.2, 2.2, 5.0)]
+        self.assertEqual(find_targets(flat), [])
+
+    def test_targets_kml(self):
+        from app.core.targets import targets_kml
+        kml = targets_kml([(3.15, 36.72, 4.5, 900.0)], name="Test")
+        self.assertIn("<name>Test</name>", kml)
+        self.assertIn("Cible 1", kml)
+        self.assertIn("3.15000000,36.72000000", kml)
