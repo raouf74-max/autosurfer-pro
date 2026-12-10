@@ -7,6 +7,8 @@ from tkinter import filedialog, messagebox, ttk
 
 from ..core.grid_math import bounds as pts_bounds
 from ..core.analysis import detect_anomalies, kinz_check
+from ..core.kmz import is_wgs84
+from ..core.targets import find_targets, save_targets_kml
 from ..core.grid_server import LAYERS, GridServer
 from ..core.kml_parser import parse_kml
 from ..core.pipeline import make_grid
@@ -134,6 +136,8 @@ class JeoLidarTab:
                    command=self.run_compliance).pack(side="left", padx=2)
         ttk.Button(ai, text="ANALYSE IA (Aİ ANALİZİ)",
                    command=self.run_ai).pack(side="left", padx=2)
+        ttk.Button(ai, text="ANALYSE CIBLE (HEDEF)",
+                   command=self.run_targets).pack(side="left", padx=2)
         self.ai_result = ttk.Label(ai, text="—")
         self.ai_result.pack(side="left", padx=12)
 
@@ -387,6 +391,31 @@ class JeoLidarTab:
             text=f"Élevé {counts['high']}  |  Moyen {counts['medium']}  |  "
                  f"Faible {counts['low']}")
         self.log(f"Analyse IA : {counts}")
+
+    def run_targets(self):
+        pts = self._active_points() or self._grid_points
+        if not pts:
+            messagebox.showerror("Erreur", "Aucune donnée à analyser")
+            return
+        if not is_wgs84(pts):
+            messagebox.showerror(
+                "Erreur",
+                "Cibles : coordonnées WGS84 requises (degrés, pas UTM)")
+            return
+        targets = find_targets(pts)
+        if not targets:
+            self.ai_result.configure(text="Aucune cible (score > 2)")
+            self.log("Analyse cible : aucune anomalie assez forte")
+            return
+        out_dir = self._output_dir()
+        kml = save_targets_kml(
+            targets, os.path.join(out_dir, "JeoLidar_Cibles.kml"),
+            name="JeoLidar — Cibles")
+        self.ai_result.configure(text=f"Cibles : {len(targets)}")
+        for i, (lon, lat, score, val) in enumerate(targets, start=1):
+            self.log(f"CIBLE {i} : {lat:.6f}, {lon:.6f} "
+                     f"(score {score:.2f}, valeur {val:.2f})")
+        self.log(f"KML des cibles : {kml}")
 
     def run_compliance(self):
         pts = self._active_points() or self._grid_points
