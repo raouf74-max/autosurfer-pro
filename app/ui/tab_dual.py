@@ -8,18 +8,18 @@ from ..core.grd import read_gs_ascii
 from ..core.pipeline import make_grid
 
 FORMAT_DEFS = [
-    ("F1", "FORMAT 1 - TEMEL"),
-    ("F2", "FORMAT 2 - GELIŞMIŞ"),
-    ("F3", "FORMAT 3 - ULT"),
+    ("F1", "FORMAT 1 - DE BASE"),
+    ("F2", "FORMAT 2 - AVANCÉ"),
+    ("F3", "FORMAT 3 - ULTRA"),
 ]
 
 FIELDS = [
-    ("nokta", "Nokta", 64),
-    ("aci", "Açı", 90),
-    ("gecis", "Geçiş", 12),
-    ("esik", "Eşik", 500),
-    ("medyan", "Medyan", 0),
-    ("ust_ceyrek", "Üst Çeyrek", 0),
+    ("nokta", "Points", 64),
+    ("aci", "Angle", 90),
+    ("gecis", "Passage", 12),
+    ("esik", "Seuil", 500),
+    ("medyan", "Médiane", 0),
+    ("ust_ceyrek", "Quartile sup.", 0),
     ("stat", "Stat", 49),
 ]
 
@@ -33,25 +33,25 @@ class DualTab:
         self._build()
 
     def _build(self):
-        top = ttk.LabelFrame(self.frame, text="ORTAK DOSYA SEÇİMİ", padding=8)
+        top = ttk.LabelFrame(self.frame, text="SÉLECTION DU FICHIER COMMUN", padding=8)
         top.pack(fill="x")
         self.dat_var = tk.StringVar()
         ttk.Entry(top, textvariable=self.dat_var).pack(
             side="left", expand=True, fill="x")
-        ttk.Button(top, text="Dosya Seç", command=self.pick_dat).pack(
+        ttk.Button(top, text="Choisir un fichier", command=self.pick_dat).pack(
             side="left", padx=4)
 
         opts = ttk.LabelFrame(
-            self.frame, text="1. SURFER AYARLARI / KATMAN SEÇENEKLERİ",
+            self.frame, text="1. RÉGLAGES SURFER / OPTIONS DE COUCHES",
             padding=8)
         opts.pack(fill="x", pady=6)
         self.cift_mod = tk.BooleanVar(value=True)
         self.aksil = tk.BooleanVar(value=True)
         self.d3 = tk.BooleanVar(value=False)
         self.kontur = tk.BooleanVar(value=False)
-        ttk.Checkbutton(opts, text="ÇİFT SURFER MODU (MOD 1 + MOD 2)",
+        ttk.Checkbutton(opts, text="MODE DOUBLE SURFER (MOD 1 + MOD 2)",
                         variable=self.cift_mod).pack(side="left", padx=8)
-        ttk.Checkbutton(opts, text="Aksları Kaldır", variable=self.aksil).pack(
+        ttk.Checkbutton(opts, text="Supprimer les axes", variable=self.aksil).pack(
             side="left", padx=8)
         ttk.Checkbutton(opts, text="3D", variable=self.d3).pack(
             side="left", padx=8)
@@ -73,15 +73,15 @@ class DualTab:
                 ttk.Entry(row, textvariable=var, width=8).pack(side="left")
             eleme = tk.BooleanVar(value=False)
             self._format_vars[fid]["eleme"] = eleme
-            ttk.Checkbutton(box, text="Eleme: AKTİF", variable=eleme).pack(
+            ttk.Checkbutton(box, text="Filtrage : ACTIF", variable=eleme).pack(
                 anchor="w", pady=(4, 0))
 
-        controls = ttk.LabelFrame(self.frame, text="🔍 ANA KONTROLLER",
+        controls = ttk.LabelFrame(self.frame, text="🔍 COMMANDES PRINCIPALES",
                                   padding=8)
         controls.pack(fill="x", pady=6)
-        ttk.Button(controls, text="TÜM FORMATLARI ÇALIŞTIR",
+        ttk.Button(controls, text="LANCER TOUS LES FORMATS",
                    command=self.run_all).pack(side="left", padx=4)
-        ttk.Button(controls, text="SONUÇLAR", command=self.show_results).pack(
+        ttk.Button(controls, text="RÉSULTATS", command=self.show_results).pack(
             side="left", padx=4)
         ttk.Button(controls, text="PNG", command=self.export_png).pack(
             side="left", padx=4)
@@ -90,7 +90,7 @@ class DualTab:
         ttk.Button(controls, text="RESET", command=self.reset).pack(
             side="left", padx=4)
 
-        logbox = ttk.LabelFrame(self.frame, text="LOG", padding=4)
+        logbox = ttk.LabelFrame(self.frame, text="JOURNAL", padding=4)
         logbox.pack(fill="both", expand=True, pady=4)
         self.log_text = tk.Text(logbox, height=8, state="disabled")
         self.log_text.pack(fill="both", expand=True)
@@ -100,7 +100,7 @@ class DualTab:
 
     def pick_dat(self):
         path = filedialog.askopenfilename(
-            title="Veri dosyası seç",
+            title="Choisir le fichier de données",
             filetypes=[("Données", "*.dat *.txt *.csv"), ("Tous", "*.*")])
         if path:
             self.dat_var.set(path)
@@ -174,7 +174,7 @@ class DualTab:
         try:
             points = self._read_points()
         except ValueError as exc:
-            messagebox.showerror("Hata", str(exc))
+            messagebox.showerror("Erreur", str(exc))
             return
         self._busy = True
         threading.Thread(target=self._run_all_bg, args=(points,),
@@ -202,7 +202,7 @@ class DualTab:
                         log=self.log)
                     self.results[f"{mode}_{fid}"] = {
                         "grd": grd, "stat": vals["stat"]}
-            self.log("TÜM FORMATLAR : terminé ✔")
+            self.log("TOUS LES FORMATS : terminé ✔")
             meta = read_gs_ascii(grd)
             self.log(f"Dernière grille : {meta['nx']}x{meta['ny']} nœuds")
         except Exception as exc:
@@ -213,7 +213,7 @@ class DualTab:
     def _require_result(self):
         if not self.results:
             messagebox.showwarning(
-                "Hata", "Lancez d'abord « TÜM FORMATLARI ÇALIŞTIR »")
+                "Erreur", "Lancez d'abord « LANCER TOUS LES FORMATS »")
             return False
         return True
 
@@ -254,11 +254,11 @@ class DualTab:
                     self.log(f"SRF : {srf}")
         except Exception as exc:
             self.log(f"Erreur export : {exc}")
-            messagebox.showerror("Hata", str(exc))
+            messagebox.showerror("Erreur", str(exc))
 
     def show_results(self):
         if not self._require_result():
             return
         lines = [f"{name}  →  Stat {info['stat']}\n      {info['grd']}"
                  for name, info in sorted(self.results.items())]
-        messagebox.showinfo("SONUÇLAR", "\n".join(lines) or "Aucun résultat")
+        messagebox.showinfo("RÉSULTATS", "\n".join(lines) or "Aucun résultat")

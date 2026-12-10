@@ -21,7 +21,7 @@ def run_splash():
     days = _days_left(end)
 
     root = tk.Tk()
-    root.title("Lisans Kontrolü")
+    root.title("Vérification de la licence")
     root.geometry("420x260")
     root.attributes("-topmost", True)
     root.resizable(False, False)
@@ -29,17 +29,17 @@ def run_splash():
     frame = tk.Frame(root, padx=20, pady=16)
     frame.pack(expand=True, fill="both")
 
-    tk.Label(frame, text="LİSANS KONTROLÜ",
+    tk.Label(frame, text="VÉRIFICATION DE LA LICENCE",
              font=("Segoe UI", 14, "bold")).pack(pady=(0, 8))
-    tk.Label(frame, text="LİSANS GEÇERLİ", fg="#0a7d28",
+    tk.Label(frame, text="LICENCE VALIDE", fg="#0a7d28",
              font=("Segoe UI", 11, "bold")).pack()
-    tk.Label(frame, text=f"Lisans Aralığı: {start} - {end}").pack(pady=(8, 0))
-    tk.Label(frame, text=f"Kalan Gün: {days} gün").pack()
+    tk.Label(frame, text=f"Période de licence : {start} - {end}").pack(pady=(8, 0))
+    tk.Label(frame, text=f"Jours restants : {days} jours").pack()
     tk.Label(frame, text="Copie de démonstration sans contrôle de licence",
              fg="#777").pack(pady=(8, 0))
-    tk.Label(frame, text="Program 7 saniye sonra başlayacak...").pack(pady=(12, 4))
+    tk.Label(frame, text="Le programme démarre dans 7 secondes...").pack(pady=(12, 4))
 
-    tk.Button(frame, text="HEMEN BAŞLAT", width=20,
+    tk.Button(frame, text="DÉMARRER MAINTENANT", width=20,
               command=root.destroy).pack()
 
     root.after(7000, root.destroy)

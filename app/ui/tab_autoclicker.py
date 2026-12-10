@@ -33,12 +33,12 @@ class AutoClickerTab:
                      state="readonly").pack(side="left")
         row2 = ttk.Frame(box)
         row2.pack(fill="x", pady=8)
-        ttk.Button(row2, text="BAŞLAT (Démarrer)",
+        ttk.Button(row2, text="DÉMARRER",
                    command=self.start).pack(side="left", padx=4)
-        ttk.Button(row2, text="DURDUR (Stop)", command=self.stop).pack(
+        ttk.Button(row2, text="ARRÊTER", command=self.stop).pack(
             side="left", padx=4)
 
-        logbox = ttk.LabelFrame(self.frame, text="LOG", padding=4)
+        logbox = ttk.LabelFrame(self.frame, text="JOURNAL", padding=4)
         logbox.pack(fill="both", expand=True)
         self.log_text = tk.Text(logbox, height=10, state="disabled")
         self.log_text.pack(fill="both", expand=True)

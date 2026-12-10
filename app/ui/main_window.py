@@ -18,7 +18,7 @@ HELP_TEXT = """OTOMATİK SURFER PRO — Aide
 
 2. Onglet « ELEVATION GALILO » : chargez un KML (ou saisissez une
    coordonnée), réglez la surface (m²) et le pas de grille (m), puis
-   « OLUŞTUR ». Les sorties vont dans ~/Desktop/<dossier de sortie>.
+   « CRÉER ». Les sorties vont dans ~/Desktop/<dossier de sortie>.
 
 3. Onglet « AUTOCLICKER » : clics automatiques à intervalle réglable
    (nécessite pyautogui sur Windows).
@@ -44,10 +44,10 @@ class MainWindow(tk.Tk):
                  bg="#1e3a5f", fg="white",
                  font=("Segoe UI", 13, "bold")).pack()
         sub = (f"{self.cfg.get('user', 'Utilisateur')}  |  "
-               f"Lisans: {self.cfg['license']['start']} - "
+               f"Licence : {self.cfg['license']['start']} - "
                f"{self.cfg['license']['end']}")
         tk.Label(header, text=sub, bg="#1e3a5f", fg="#cfe0f3").pack()
-        tk.Button(header, text="YARDIM", command=self.show_help).pack(pady=4)
+        tk.Button(header, text="AIDE", command=self.show_help).pack(pady=4)
 
         self.notebook = ttk.Notebook(self)
         self.notebook.pack(expand=True, fill="both", padx=8, pady=8)
@@ -60,7 +60,7 @@ class MainWindow(tk.Tk):
         self.notebook.add(self.tab_dual.frame, text="SURFER PRO DUAL")
         self.notebook.add(self.tab_elev.frame, text="ELEVATION GALILO")
         self.notebook.add(self.tab_click.frame, text="AUTOCLICKER")
-        self.notebook.add(self.tab_files.frame, text="EK DOSYALAR")
+        self.notebook.add(self.tab_files.frame, text="FICHIERS DE SORTIE")
 
         self.tab_dual.apply_config(self.cfg["dual"])
         self.tab_elev.apply_config(self.cfg["elevation"])
@@ -81,7 +81,7 @@ class MainWindow(tk.Tk):
         save(self.cfg)
 
     def show_help(self):
-        messagebox.showinfo("YARDIM", HELP_TEXT)
+        messagebox.showinfo("AIDE", HELP_TEXT)
 
     def on_close(self):
         try:
