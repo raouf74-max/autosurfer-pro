@@ -241,3 +241,84 @@ class TestReconnect(unittest.TestCase):
         s._app.Documents = docs
         with self.assertRaises(ValueError):
             s.export_map("g.grd")
+
+class TestExportMaps(unittest.TestCase):
+    """export_maps : 4 types de cartes, repli couleur->relief, SRF."""
+
+    def _make(self, couleur_fail=False, no_srf_methods=False):
+        from app.core.surfer_auto import SurferAuto
+        s = SurferAuto()
+        s._checked = True
+        s._available = True
+
+        class Doc:
+            def __init__(self):
+                self.calls = []
+            @property
+            def Shapes(self):
+                return self
+            def _add(self, name, path):
+                if couleur_fail and name == "AddColorReliefMap":
+                    raise AttributeError(name)
+                self.calls.append(name)
+            def AddReliefMap(self, path):
+                self._add("AddReliefMap", path)
+            def AddColorReliefMap(self, path):
+                self._add("AddColorReliefMap", path)
+            def AddContourMap(self, path):
+                self._add("AddContourMap", path)
+            def AddSurface(self, path):
+                self._add("AddSurface", path)
+            def Export(self, path, Options=""):
+                open(path, "wb").close()
+            def SaveAs(self, path):
+                open(path, "wb").close()
+
+        class Documents:
+            def __init__(self):
+                self.docs = []
+            def Add(self, kind):
+                d = Doc()
+                self.docs.append(d)
+                return d
+
+        class FakeApp:
+            def __init__(self):
+                self.Documents = Documents()
+
+        s._app = FakeApp()
+        return s, s._app
+
+    def test_exports_all_kinds(self):
+        import os, tempfile
+        s, fake = self._make()
+        with tempfile.TemporaryDirectory() as tmp:
+            res = s.export_maps(
+                os.path.join(tmp, "g.grd"),
+                png_prefix=os.path.join(tmp, "Test"),
+                kinds=("couleur", "contour", "relief", "3d"))
+            self.assertEqual(set(res), {"couleur", "contour", "relief", "3d"})
+            for kind in res:
+                self.assertTrue(os.path.exists(res[kind]))
+                self.assertIn(kind, res[kind])
+
+    def test_couleur_falls_back_to_relief(self):
+        import os, tempfile
+        s, fake = self._make(couleur_fail=True)
+        with tempfile.TemporaryDirectory() as tmp:
+            res = s.export_maps(
+                os.path.join(tmp, "g.grd"),
+                png_prefix=os.path.join(tmp, "Test"),
+                kinds=("couleur",))
+            self.assertEqual(list(res), ["couleur"])
+            self.assertIn("_relief.png", res["couleur"])
+
+    def test_srf_saved(self):
+        import os, tempfile
+        s, fake = self._make()
+        with tempfile.TemporaryDirectory() as tmp:
+            srf = os.path.join(tmp, "g.srf")
+            s.export_maps(os.path.join(tmp, "g.grd"),
+                          png_prefix=os.path.join(tmp, "T"),
+                          kinds=("couleur",), srf_path=srf)
+            self.assertTrue(os.path.exists(srf))

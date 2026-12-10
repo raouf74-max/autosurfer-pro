@@ -236,20 +236,27 @@ class DualTab:
                 "Surfer", "Surfer n'est pas disponible sur cette machine.")
             return
         try:
+            kinds = ["couleur"]
+            if self.d3.get():
+                kinds.append("3d")
+            if self.kontur.get():
+                kinds.append("contour")
+            kinds.append("relief")
             for name, info in self.results.items():
                 out_dir = os.path.dirname(info["grd"])
+                prefix = os.path.join(out_dir, name)
                 if export_png:
-                    png = os.path.join(out_dir, f"{name}.png")
-                    surfer.export_map(info["grd"], png_path=png,
-                                      contour=self.kontur.get(),
-                                      remove_axes=self.aksil.get())
-                    self.log(f"PNG : {png}")
+                    pngs = surfer.export_maps(
+                        info["grd"], png_prefix=prefix, kinds=tuple(kinds),
+                        remove_axes=self.aksil.get(), log=self.log)
+                    self.log(f"{name} : {len(pngs)} image(s) exportée(s)")
                 else:
-                    srf = os.path.join(out_dir, f"{name}.srf")
-                    surfer.export_map(info["grd"], srf_path=srf,
-                                      contour=self.kontur.get(),
-                                      remove_axes=self.aksil.get())
-                    self.log(f"SRF : {srf}")
+                    surfer.export_maps(
+                        info["grd"], png_prefix=prefix,
+                        kinds=("couleur",),
+                        srf_path=f"{prefix}.srf",
+                        remove_axes=self.aksil.get(), log=self.log)
+                    self.log(f"SRF : {prefix}.srf")
         except Exception as exc:
             self.log(f"Erreur export : {exc}")
             messagebox.showerror("Erreur", str(exc))
