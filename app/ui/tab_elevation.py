@@ -256,10 +256,13 @@ class ElevationTab:
                       eleme=self.eleme_var.get(),
                       smooth=int(self._num(self.lissage_var)))
             if surfer.available:
-                surfer.export_map(
-                    grd, png_path=os.path.join(out_dir, f"{source}.png"),
-                    srf_path=os.path.join(out_dir, f"{source}.srf"))
-                self.log("PNG + SRF exportés")
+                pngs = surfer.export_maps(
+                    grd, png_prefix=os.path.join(out_dir, source),
+                    kinds=("couleur", "contour", "relief", "3d"),
+                    srf_path=os.path.join(out_dir, f"{source}.srf"),
+                    log=self.log)
+                self.log(f"Analyse terminée : {len(pngs)} image(s) "
+                         "exportée(s) (couleur, contour, relief, 3D)")
             self.log("TRAVAIL : PRÊT ✔")
             self.log(f"Çıktı : {out_dir}")
         except Exception as exc:

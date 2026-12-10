@@ -177,11 +177,82 @@ class SurferAuto:
             raise RuntimeError("Surfer indisponible")
         return self._retry_reconnect(lambda: self._app.Documents.Add(1))
 
+    KIND_METHODS = {"relief": "AddReliefMap",
+                    "couleur": "AddColorReliefMap",
+                    "contour": "AddContourMap",
+                    "3d": "AddSurface"}
+
+    def export_maps(self, grd_path, png_prefix, kinds=("couleur",),
+                    srf_path=None, remove_axes=True, log=None):
+        """Crée un document par type de carte et exporte un PNG pour
+        chacun : relief (gris), couleur (relief coloré), contour, 3d.
+        Reconnecte Surfer automatiquement si nécessaire ; un type qui
+        échoue n'empêche pas les autres. Retourne {type: png}."""
+        log = log or (lambda msg: None)
+        results = {}
+        for kind in kinds:
+            method = self.KIND_METHODS.get(kind)
+            if not method:
+                continue
+
+            def _do(m=method, k=kind):
+                doc = self._app.Documents.Add(1)
+                getattr(doc.Shapes, m)(str(grd_path))
+                if remove_axes and k != "3d":
+                    self.remove_axes(doc)
+                png = f"{png_prefix}_{k}.png"
+                doc.Export(png, Options="Defaults=1, Width=1920")
+                return png
+
+            try:
+                results[kind] = self._retry_reconnect(_do)
+                log(f"Carte {kind} : {results[kind]}")
+            except Exception as exc:
+                log(f"Carte {kind} : échec ({exc})")
+                if kind == "couleur":
+                    try:
+                        results[kind] = self._retry_reconnect(
+                            lambda: self._export_single(
+                                "relief", grd_path, png_prefix,
+                                remove_axes))
+                        log(f"Carte couleur indisponible → relief gris : "
+                            f"{results[kind]}")
+                    except Exception:
+                        pass
+        if srf_path:
+            self._save_srf(grd_path, srf_path, log)
+        return results
+
+    def _export_single(self, kind, grd_path, png_prefix, remove_axes=True):
+        doc = self._app.Documents.Add(1)
+        getattr(doc.Shapes, self.KIND_METHODS[kind])(str(grd_path))
+        if remove_axes and kind != "3d":
+            self.remove_axes(doc)
+        png = f"{png_prefix}_{kind}.png"
+        doc.Export(png, Options="Defaults=1, Width=1920")
+        return png
+
+    def _save_srf(self, grd_path, srf_path, log=None):
+        log = log or (lambda msg: None)
+
+        def _do(color=True):
+            doc = self._app.Documents.Add(1)
+            try:
+                if color:
+                    doc.Shapes.AddColorReliefMap(str(grd_path))
+            except Exception:
+                doc.Shapes.AddReliefMap(str(grd_path))
+            doc.SaveAs(str(srf_path))
+
+        try:
+            self._retry_reconnect(lambda: _do(color=True))
+            log(f"SRF : {srf_path}")
+        except Exception as exc:
+            log(f"SRF : échec ({exc})")
+
     def export_map(self, grd_path, png_path=None, srf_path=None,
                    contour=False, remove_axes=True):
-        """Crée le document, la carte relief (+ contour), exporte et
-        sauvegarde. En cas de déconnexion COM (Surfer fermé), se
-        reconnecte et refait toute la séquence une fois."""
+        """Compatibilité : export unique (relief gris) + SRF éventuel."""
         def _do():
             doc = self._app.Documents.Add(1)
             doc.Shapes.AddReliefMap(str(grd_path))
