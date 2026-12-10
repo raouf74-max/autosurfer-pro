@@ -256,10 +256,9 @@ class ElevationTab:
                       eleme=self.eleme_var.get(),
                       smooth=int(self._num(self.lissage_var)))
             if surfer.available:
-                doc = surfer.new_plot()
-                surfer.add_relief(doc, grd)
-                surfer.export_png(doc, os.path.join(out_dir, f"{source}.png"))
-                surfer.save_srf(doc, os.path.join(out_dir, f"{source}.srf"))
+                surfer.export_map(
+                    grd, png_path=os.path.join(out_dir, f"{source}.png"),
+                    srf_path=os.path.join(out_dir, f"{source}.srf"))
                 self.log("PNG + SRF exportés")
             self.log("TRAVAIL : PRÊT ✔")
             self.log(f"Çıktı : {out_dir}")
