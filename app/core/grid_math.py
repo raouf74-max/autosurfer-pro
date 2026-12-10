@@ -84,3 +84,32 @@ def patch_around_point(lon, lat, alan_m2, spacing_m):
             y = lat - half_deg + j * (2 * half_deg) / (n - 1)
             pts.append((x, y, 0.0))
     return pts
+
+
+def smooth_rows(rows, passes=1):
+    """Lissage par moyenne mobile 3x3, appliqué `passes` fois (bords
+    répliqués). passes=0 ne fait rien."""
+    if passes <= 0:
+        return rows
+    out = rows
+    for _ in range(passes):
+        n_rows = len(out)
+        n_cols = len(out[0]) if n_rows else 0
+        if n_rows < 3 or n_cols < 3:
+            return out
+        new = []
+        for i in range(n_rows):
+            row = []
+            for j in range(n_cols):
+                total = 0.0
+                count = 0
+                for di in (-1, 0, 1):
+                    for dj in (-1, 0, 1):
+                        ii = min(max(i + di, 0), n_rows - 1)
+                        jj = min(max(j + dj, 0), n_cols - 1)
+                        total += out[ii][jj]
+                        count += 1
+                row.append(total / count)
+            new.append(row)
+        out = new
+    return out
