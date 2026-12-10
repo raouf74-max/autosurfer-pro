@@ -1,0 +1,42 @@
+"""Pipeline de traitement : points -> grille .grd -> cartes/exports.
+
+Utilise Surfer via COM quand il est disponible, sinon bascule sur le
+maillage IDW Python pur et l'écriture de grilles GS ASCII.
+"""
+import os
+
+from .grd import read_gs_ascii, write_gs_ascii
+from .grid_math import filter_points, idw_grid
+from .stats import stat_value
+
+SURFER_ALGO = {"Yöntem 1": 1, "Yöntem 2": 2}
+
+
+def make_grid(points, out_grd, yontem=1, nokta=64, esik=0.0, medyan_k=0,
+              ust_ceyrek_k=0, eleme=False, spacing=None, surfer=None,
+              log=None):
+    """Génère la grille .grd pour un format donné. Retourne (stat, meta)."""
+    log = log or (lambda msg: None)
+    if eleme or esik > 0 or medyan_k > 0 or ust_ceyrek_k > 0:
+        points = filter_points(points, esik=esik, medyan_k=medyan_k,
+                               ust_ceyrek_k=ust_ceyrek_k)
+        log(f"Eleme : {len(points)} points conservés")
+    if not points:
+        raise ValueError("Aucun point après filtrage")
+
+    if surfer is not None and surfer.available:
+        dat_tmp = os.path.splitext(out_grd)[0] + "_src.dat"
+        with open(dat_tmp, "w", encoding="utf-8") as f:
+            for x, y, z in points:
+                f.write(f"{x}\t{y}\t{z}\n")
+        surfer.grid_data(dat_tmp, out_grd, yontem=yontem)
+        meta = read_gs_ascii(out_grd)
+        rows = meta["rows"]
+    else:
+        rows, (nx, ny, xlo, xhi, ylo, yhi) = idw_grid(
+            points, nx=nokta, ny=nokta, spacing=spacing)
+        write_gs_ascii(out_grd, nx, ny, xlo, xhi, ylo, yhi, rows)
+
+    stat = stat_value(points, nokta=nokta)
+    log(f"Grille créée : {out_grd} (Stat {stat})")
+    return stat, rows
