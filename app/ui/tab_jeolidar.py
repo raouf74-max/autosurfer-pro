@@ -6,7 +6,8 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 from ..core.grid_math import bounds as pts_bounds
-from ..core.grid_server import GridServer
+from ..core.analysis import detect_anomalies, kinz_check
+from ..core.grid_server import LAYERS, GridServer
 from ..core.kml_parser import parse_kml
 from ..core.pipeline import make_grid
 from ..core.utm import (band_to_northern, latlon_to_utm_full,
@@ -21,6 +22,8 @@ class JeoLidarTab:
         self._data = {1: [], 2: []}
         self._grid_points = []
         self._busy = False
+        self.kinz_polygon = None
+        self.kinz_name = ""
         self._build()
 
     def _build(self):
@@ -70,6 +73,11 @@ class JeoLidarTab:
                      state="readonly").pack(side="left", padx=4)
         ttk.Button(map_box, text="GRILLE EN LIGNE (127.0.0.1)",
                    command=self.show_online).pack(side="left", padx=10)
+        ttk.Label(map_box, text="Couche :").pack(side="left", padx=(10, 0))
+        self.layer_var = tk.StringVar(value="Plan (OSM)")
+        ttk.Combobox(map_box, textvariable=self.layer_var, width=17,
+                     values=list(LAYERS.keys()), state="readonly").pack(
+            side="left", padx=4)
         ttk.Button(map_box, text="Arrêter le serveur",
                    command=self.server.stop).pack(side="left")
 
@@ -90,6 +98,55 @@ class JeoLidarTab:
             side="left", padx=4)
         self.coord_out = ttk.Label(coords, text="—")
         self.coord_out.pack(side="left", padx=8)
+
+
+        coordlist = ttk.LabelFrame(
+            self.frame,
+            text="LISTE DE COORDONNÉES (EKLE / DÜZENLE / SİL / TEMİZLE)",
+            padding=8)
+        coordlist.pack(fill="both", pady=4)
+        self.coord_tree = ttk.Treeview(
+            coordlist, columns=("x", "y", "z"), show="headings", height=5)
+        self.coord_tree.heading("x", text="X / Longitude")
+        self.coord_tree.heading("y", text="Y / Latitude")
+        self.coord_tree.heading("z", text="Z")
+        self.coord_tree.pack(side="left", fill="both", expand=True)
+        cbtns = ttk.Frame(coordlist)
+        cbtns.pack(side="left", fill="y", padx=6)
+        ttk.Button(cbtns, text="Ajouter", width=13,
+                   command=self.coord_add).pack(pady=2)
+        ttk.Button(cbtns, text="Modifier", width=13,
+                   command=self.coord_edit).pack(pady=2)
+        ttk.Button(cbtns, text="Supprimer", width=13,
+                   command=self.coord_delete).pack(pady=2)
+        ttk.Button(cbtns, text="Vider", width=13,
+                   command=self.coord_clear).pack(pady=2)
+        ttk.Button(cbtns, text="→ Source active", width=13,
+                   command=self.coord_to_data).pack(pady=(10, 2))
+        ttk.Button(cbtns, text="Exporter .dat", width=13,
+                   command=self.coord_export).pack(pady=2)
+
+        ai = ttk.LabelFrame(
+            self.frame, text="ANALYSE IA — ANOMALIES + CONTRÔLE KINZ",
+            padding=8)
+        ai.pack(fill="x", pady=4)
+        ttk.Button(ai, text="TEST DE CONFORMITÉ (UYUM TEST)",
+                   command=self.run_compliance).pack(side="left", padx=2)
+        ttk.Button(ai, text="ANALYSE IA (Aİ ANALİZİ)",
+                   command=self.run_ai).pack(side="left", padx=2)
+        self.ai_result = ttk.Label(ai, text="—")
+        self.ai_result.pack(side="left", padx=12)
+
+        kinz = ttk.LabelFrame(
+            self.frame, text="KINZ / KYS — LISTE DES FICHIERS (YÜKLE / SİL)",
+            padding=8)
+        kinz.pack(fill="x", pady=4)
+        ttk.Button(kinz, text="Charger un KML de frontière",
+                   command=self.kinz_load).pack(side="left", padx=2)
+        ttk.Button(kinz, text="Supprimer",
+                   command=self.kinz_remove).pack(side="left", padx=2)
+        self.kinz_lbl = ttk.Label(kinz, text="Aucune frontière chargée")
+        self.kinz_lbl.pack(side="left", padx=10)
 
         reset_box = ttk.Frame(self.frame)
         reset_box.pack(fill="x")
@@ -190,8 +247,9 @@ class JeoLidarTab:
         xlo, xhi, ylo, yhi = pts_bounds(pts)
         b = [(yhi, xlo), (yhi, xhi), (ylo, xhi), (ylo, xlo)]
         try:
-            self.server.start(pts, b,
-                              banner=f"JeoLidar — Mod {self.mod_var.get()}")
+            self.server.start(
+                pts, b, banner=f"JeoLidar — Mod {self.mod_var.get()}",
+                layer=self.layer_var.get(), kinz=self.kinz_polygon)
         except OSError as exc:
             messagebox.showerror("Erreur", f"Serveur local : {exc}")
 
@@ -223,6 +281,128 @@ class JeoLidarTab:
         self.count_lbl.configure(text="0 points chargés")
         self.log("Réinitialisé (SIFIRLA)")
 
+
+    def coord_add(self):
+        self._coord_dialog(None)
+
+    def coord_edit(self):
+        sel = self.coord_tree.selection()
+        if not sel:
+            messagebox.showerror("Erreur", "Sélectionnez une ligne")
+            return
+        idx = self.coord_tree.index(sel[0])
+        vals = self.coord_tree.item(sel[0], "values")
+        self._coord_dialog([float(v) for v in vals], index=idx)
+
+    def _coord_dialog(self, initial, index=None):
+        win = tk.Toplevel(self.frame)
+        win.title("Coordonnées")
+        vars_ = [tk.StringVar(value=str(v)) for v in initial] \
+            if initial else [tk.StringVar() for _ in range(3)]
+        labels = ("X / Longitude", "Y / Latitude", "Z")
+        for i, (lbl, var) in enumerate(zip(labels, vars_)):
+            ttk.Label(win, text=lbl).grid(row=i, column=0, padx=6, pady=3)
+            ttk.Entry(win, textvariable=var, width=16).grid(
+                row=i, column=1, padx=6)
+        def ok():
+            try:
+                vals = [float(v.get().replace(",", ".")) for v in vars_]
+            except ValueError:
+                messagebox.showerror("Erreur", "Valeurs numériques requises",
+                                     parent=win)
+                return
+            if index is None:
+                self.coord_tree.insert("", "end", values=vals)
+            else:
+                self.coord_tree.item(
+                    self.coord_tree.get_children()[index], values=vals)
+            win.destroy()
+        ttk.Button(win, text="OK", command=ok).grid(
+            row=3, column=0, columnspan=2, pady=8)
+
+    def coord_delete(self):
+        for item in self.coord_tree.selection():
+            self.coord_tree.delete(item)
+
+    def coord_clear(self):
+        self.coord_tree.delete(*self.coord_tree.get_children())
+
+    def _coord_points(self):
+        return [tuple(float(v) for v in self.coord_tree.item(i, "values"))
+                for i in self.coord_tree.get_children()]
+
+    def coord_to_data(self):
+        pts = self._coord_points()
+        if not pts:
+            messagebox.showerror("Erreur", "La liste est vide")
+            return
+        slot = 1 if self.source_var.get() == "DONNÉES 1" else 2
+        self._data[slot] = pts
+        self.count_lbl.configure(
+            text=f"{len(pts)} points chargés (DONNÉES {slot})")
+        self.log(f"{len(pts)} points de la liste → DONNÉES {slot}")
+
+    def coord_export(self):
+        pts = self._coord_points()
+        if not pts:
+            messagebox.showerror("Erreur", "La liste est vide")
+            return
+        path = filedialog.asksaveasfilename(
+            defaultextension=".dat", filetypes=[("Données", "*.dat")])
+        if not path:
+            return
+        with open(path, "w", encoding="utf-8") as f:
+            for x, y, z in pts:
+                f.write(f"{x}\t{y}\t{z}\n")
+        self.log(f"Liste exportée : {path}")
+
+    def kinz_load(self):
+        path = filedialog.askopenfilename(
+            title="Frontière KINZ / KYS",
+            filetypes=[("KML/KMZ", "*.kml *.kmz"), ("Tous", "*.*")])
+        if not path:
+            return
+        pts = parse_kml(path)
+        if len(pts) < 3:
+            messagebox.showerror("Erreur",
+                                 "Moins de 3 points : polygone impossible")
+            return
+        self.kinz_polygon = [(p[0], p[1]) for p in pts]
+        self.kinz_name = os.path.basename(path)
+        self.kinz_lbl.configure(
+            text=f"{self.kinz_name} ({len(pts)} sommets)")
+
+    def kinz_remove(self):
+        self.kinz_polygon = None
+        self.kinz_name = ""
+        self.kinz_lbl.configure(text="Aucune frontière chargée")
+
+    def run_ai(self):
+        pts = self._active_points() or self._grid_points
+        if not pts:
+            messagebox.showerror("Erreur", "Aucune donnée à analyser")
+            return
+        counts = detect_anomalies(pts)
+        self.ai_result.configure(
+            text=f"Élevé {counts['high']}  |  Moyen {counts['medium']}  |  "
+                 f"Faible {counts['low']}")
+        self.log(f"Analyse IA : {counts}")
+
+    def run_compliance(self):
+        pts = self._active_points() or self._grid_points
+        if not pts:
+            messagebox.showerror("Erreur", "Aucune donnée à contrôler")
+            return
+        if not self.kinz_polygon:
+            messagebox.showerror(
+                "Erreur", "Chargez d'abord une frontière KINZ (KML)")
+            return
+        res = kinz_check(pts, self.kinz_polygon)
+        self.ai_result.configure(
+            text=f"Dans KINZ : {res['inside']}  |  Hors KINZ : "
+                 f"{res['outside']}")
+        self.log(f"Test de conformité KINZ : {res}")
+
     def log(self, msg):
         self.log_text.configure(state="normal")
         self.log_text.insert("end", msg + "\n")
@@ -236,6 +416,7 @@ class JeoLidarTab:
         section["zoom"] = self.zoom_var.get()
         section["mod"] = self.mod_var.get()
         section["format"] = self.format_var.get()
+        section["layer"] = self.layer_var.get()
 
     def apply_config(self, section):
         self.source_var.set(section.get("source", "DONNÉES 2"))
@@ -244,3 +425,4 @@ class JeoLidarTab:
         self.zoom_var.set(str(section.get("zoom", "15")))
         self.mod_var.set(str(section.get("mod", "8")))
         self.format_var.set(section.get("format", "WGS84"))
+        self.layer_var.set(section.get("layer", "Plan (OSM)"))

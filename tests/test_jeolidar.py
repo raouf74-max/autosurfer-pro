@@ -69,3 +69,35 @@ class TestGridServer(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestAnalysis(unittest.TestCase):
+    def setUp(self):
+        from app.core.analysis import detect_anomalies, kinz_check, point_in_polygon
+        self.pip = point_in_polygon
+        self.detect = detect_anomalies
+        self.kinz = kinz_check
+
+    def test_point_in_polygon(self):
+        square = [(0, 0), (0, 10), (10, 10), (10, 0)]
+        self.assertTrue(self.pip(5, 5, square))
+        self.assertFalse(self.pip(15, 5, square))
+        self.assertFalse(self.pip(5, 5, [(0, 0), (1, 0)]))
+
+    def test_anomalies(self):
+        pts = [(i, i, float(i)) for i in range(50)]
+        pts.append((99, 99, 100000.0))
+        counts = self.detect(pts)
+        self.assertGreaterEqual(counts["high"] + counts["medium"], 1)
+
+    def test_anomalies_empty(self):
+        self.assertEqual(self.detect([]),
+                         {"high": 0, "medium": 0, "low": 0})
+        self.assertEqual(self.detect([(0, 0, 1.0), (1, 1, 2.0)]),
+                         {"high": 0, "medium": 0, "low": 0})
+
+    def test_kinz(self):
+        square = [(0.0, 0.0), (0.0, 1.0), (1.0, 1.0), (1.0, 0.0)]
+        pts = [(0.5, 0.5, 0.0), (2.0, 2.0, 0.0)]
+        res = self.kinz(pts, square)
+        self.assertEqual(res, {"inside": 1, "outside": 1})

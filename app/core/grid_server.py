@@ -8,6 +8,13 @@ import json
 import threading
 import webbrowser
 
+LAYERS = {
+    "Plan (OSM)": "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    "Satellite (Esri)": ("https://server.arcgisonline.com/ArcGIS/rest/"
+                         "services/World_Imagery/MapServer/tile/{z}/{y}/{x}"),
+    "Relief (OpenTopoMap)": "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+}
+
 _PAGE = """<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <title>JeoLidar - Carte locale</title>
@@ -26,9 +33,11 @@ _PAGE = """<!DOCTYPE html>
 const DATA = {data};
 try {{
   const map = L.map('map');
-  L.tileLayer('https://{{s}}.tile.openstreetmap.org/{{z}}/{{x}}/{{y}}.png',
-    {{maxZoom: 19, attribution: '© OpenStreetMap'}}).addTo(map);
+  L.tileLayer(DATA.layer, {{maxZoom: 19}}).addTo(map);
   L.polygon(DATA.bounds, {{color: 'red', weight: 2}}).addTo(map);
+  if (DATA.kinz && DATA.kinz.length > 2)
+    L.polygon(DATA.kinz, {{color: 'blue', weight: 2, fillOpacity: 0.1}})
+      .addTo(map);
   DATA.points.forEach(p => L.circleMarker([p[1], p[0]],
     {{radius: 3, color: '#ff7800', fillOpacity: 0.8}}).addTo(map));
   map.fitBounds(DATA.bounds);
