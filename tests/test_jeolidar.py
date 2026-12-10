@@ -101,3 +101,31 @@ class TestAnalysis(unittest.TestCase):
         pts = [(0.5, 0.5, 0.0), (2.0, 2.0, 0.0)]
         res = self.kinz(pts, square)
         self.assertEqual(res, {"inside": 1, "outside": 1})
+
+
+class TestElevationUrl(unittest.TestCase):
+    def test_build_url(self):
+        from app.core.elevation import build_url
+        url = build_url([37.98, 37.99], [37.62, 37.63])
+        self.assertIn("latitude=37.98,37.99", url)
+        self.assertIn("longitude=37.62,37.63", url)
+        self.assertIn("open-meteo.com/v1/elevation", url)
+
+
+class TestPipelineFallback(unittest.TestCase):
+    def test_surfer_failure_falls_back(self):
+        class BadSurfer:
+            available = True
+            def grid_data(self, *a, **k):
+                raise ValueError("COM boom")
+        import tempfile, os
+        from app.core.pipeline import make_grid
+        with tempfile.TemporaryDirectory() as d:
+            grd = os.path.join(d, "out.grd")
+            logs = []
+            stat, rows = make_grid(
+                [(float(i), float(i), float(i * 3)) for i in range(30)],
+                grd, surfer=BadSurfer(), log=logs.append)
+            self.assertTrue(os.path.isfile(grd))
+            self.assertTrue(any("moteur Python" in m for m in logs))
+            self.assertEqual(len(rows), 64)

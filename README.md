@@ -12,7 +12,11 @@ quand Surfer n'est pas disponible.
 | **SURFER PRO DUAL** | fichier `.dat` commun, mode double Surfer (MOD1 + MOD2), 3 formats (TEMEL / GELIŞMIŞ / ULT) avec Nokta, Açı, Geçiş, Eşik, Medyan, Üst Çeyrek, Stat, Eleme ; options Aksları Kaldır / 3D / KONTUR ; boutons TÜM FORMATLARI ÇALIŞTIR, SONUÇLAR, PNG, SRF, RESET |
 | **ELEVATION GALILO** | sélection KML, coordonnées Enlem/Boylam (masquage `***`, inversion lat/lon), Alan (m²), Grid aralığı (m), Izgara Yöntemi 1/2, Grid Sıfırla, WEB HARİTASINI AÇ (Google Maps), OLUŞTUR, KLASÖRÜ AÇ, dossier de sortie sur le Bureau, LOG TEMİZLE |
 | **AUTOCLICKER** | clics automatiques à intervalle réglable, nombre fini ou infini, bouton gauche/droit/milieu |
-| **JeoLidar (Fergani Pro V3)** | données terrain (2 sources), Surface (m²) / Grille (m), CRÉER LA GRILLE, NETTOYER, carte locale 127.0.0.1 (GRILLE EN LIGNE, Zoom, Mod 1-8), conversion UTM ↔ WGS84 (avec bande, ex. 37S), RÉINITIALISER |
+| **JeoLidar (Fergani Pro V3)** | données terrain (2 sources), Surface (m²) / Grille (m), CRÉER LA GRILLE, NETTOYER, carte locale 127.0.0.1 (GRILLE EN LIGNE, Zoom, Mod 1-8), conversion UTM ↔ WGS84 (avec bande, ex. 37S), RÉINITIALISER ;
+  liste de coordonnées (ajouter/modifier/supprimer/vider, export
+  .dat), analyse IA (anomalies Élevé/Moyen/Faible), test de
+  conformité KINZ (frontière KML), couches de fond (OSM/Esri/
+  OpenTopoMap), élévations réelles (API Open-Meteo, repli hors ligne) |
 | **FICHIERS DE SORTIE** | liste des fichiers des dossiers de sortie (nom, date, taille) |
 
 Un écran d'accueil « Lisans Kontrolü » s'affiche au lancement (7 s, bouton
